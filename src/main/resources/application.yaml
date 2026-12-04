@@ -5,7 +5,7 @@ app:
   task:
     # Если true, включается строгая проверка (будет использоваться strictPolicy)
     # Если false или настройки нет вообще, включится мягкая проверка (lenientPolicy)
-    strict-mode: true
+    strict-mode: false
 
     # Минимальная длина заголовка для строгого режима.
     # TaskAppProperties проверит, что это число от 3 до 20 (благодаря @Min и @Max)
