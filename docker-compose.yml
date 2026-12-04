@@ -1,0 +1,38 @@
+version: '3.8' # Версия синтаксиса (можно не указывать в новых версиях, но для совместимости оставим)
+
+services:
+  # СЕРВИС 1: Наше Spring Boot приложение
+  app:
+    # Говорим Docker: "Не ищи готовый образ, собери его сам из Dockerfile в текущей папке"
+    build: .
+    # Даём контейнеру понятное имя
+    container_name: task-manager-app
+    # Пробрасываем порты: "ПортНаТвоёмКомпьютере : ПортВнутриКонтейнера"
+    ports:
+      - "8080:8080"
+    # Передаём переменные окружения внутрь контейнера (как будто мы изменили application.yml)
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+      # Если бы у нас была база данных, мы бы указали её здесь:
+      # - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/tasks
+      # - SPRING_DATASOURCE_USERNAME=postgres
+      # - SPRING_DATASOURCE_PASSWORD=secret
+    # Указываем, что приложение должно перезапускаться, если оно упало (полезно для продакшена)
+    restart: always
+
+  # СЕРВИС 2: База данных (Раскомментируй это, когда перейдёшь на Spring Data JPA)
+  # db:
+  #   image: postgres:15-alpine
+  #   container_name: task-manager-db
+  #   ports:
+  #     - "5432:5432"
+  #   environment:
+  #     - POSTGRES_DB=tasks
+  #     - POSTGRES_USER=postgres
+  #     - POSTGRES_PASSWORD=secret
+  #   volumes:
+  #     - postgres-data:/var/lib/postgresql/data # Сохраняем данные на диске компьютера!
+
+# Объявляем том для базы данных (чтобы данные не пропадали при удалении контейнера)
+# volumes:
+#   postgres-data:
