@@ -1,65 +1,66 @@
-package com.example.mvcbegines2withvalidation.controller;
+package com.example.mvcbegines2withvalidation.controller; // Объявление пакета
 
-import com.example.mvcbegines2withvalidation.model.Status;
-import com.example.mvcbegines2withvalidation.model.Task;
-import com.example.mvcbegines2withvalidation.service.TaskService;
-import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import com.example.mvcbegines2withvalidation.model.Status; // Импорт enum статуса
+import com.example.mvcbegines2withvalidation.model.Task; // Импорт модели задачи
+import com.example.mvcbegines2withvalidation.service.TaskService; // Импорт сервиса
+import jakarta.validation.Valid; // Импорт аннотации валидации
+import lombok.extern.slf4j.Slf4j; // Импорт @Slf4j
+import org.springframework.http.ResponseEntity; // Импорт ResponseEntity
+import org.springframework.web.bind.annotation.*; // Импорт веб-аннотаций
+import java.util.List; // Импорт List
+import java.util.Map; // Импорт Map
 
-import java.util.List;
-import java.util.Map;
-
-@RestController
-@RequestMapping("/api/tasks")
+@Slf4j // Генерирует логгер
+@RestController // Указывает, что это контроллер, возвращающий данные (обычно JSON)
+@RequestMapping("/api/tasks") // Базовый URL для всех методов этого контроллера
 public class TaskController {
 
-    private final TaskService taskService;
+    private final TaskService taskService; // Зависимость от сервиса
 
-    public TaskController(TaskService taskService) {
-        this.taskService = taskService;
+    public TaskController(TaskService taskService) { // Конструктор для внедрения зависимостей
+        this.taskService = taskService; // Инициализация поля
     }
 
-    @GetMapping
-    public ResponseEntity<List<Task>> getAllTasks() {
-        return ResponseEntity.ok(taskService.getAllTasks());
+    @GetMapping // Обработка GET запросов
+    public ResponseEntity<List<Task>> getAllTasks() { // Метод получения всех задач
+        log.debug("Получен GET запрос на /api/tasks"); // DEBUG: Техническая деталь входящего запроса
+        return ResponseEntity.ok(taskService.getAllTasks()); // Возврат 200 OK с данными
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<Task> getTaskById(@PathVariable Long id) {
-        // Если задачи нет, сервис выбросит исключение,
-        // GlobalExceptionHandler перехватит его и вернет 404.
-        // Нам больше не нужен if (task == null)!
-        return ResponseEntity.ok(taskService.getTaskById(id));
+    @GetMapping("/{id}") // Обработка GET запросов с переменной в пути
+    public ResponseEntity<Task> getTaskById(@PathVariable Long id) { // Метод получения задачи по ID
+        log.debug("Получен GET запрос на /api/tasks/{}", id); // DEBUG: Лог с параметром пути
+        return ResponseEntity.ok(taskService.getTaskById(id)); // Возврат 200 OK (или 404 через GlobalExceptionHandler)
     }
 
-    // ⚠️ ТЫ ЗАБЫЛ АННОТАЦИЮ @GetMapping ЗДЕСЬ! Добавляем её.
-    @GetMapping("/status/{status}")
-    public ResponseEntity<List<Task>> getTasksByStatus(@PathVariable String status) {
-        // Передаем строку в сервис, а безопасную проверку сделаем там
-        return ResponseEntity.ok(taskService.getTasksByStatus(status));
+    @GetMapping("/status/{status}") // Обработка GET запросов по статусу
+    public ResponseEntity<List<Task>> getTasksByStatus(@PathVariable String status) { // Метод фильтрации
+        log.debug("Получен GET запрос на /api/tasks/status/{}", status); // DEBUG: Лог с параметром пути
+        return ResponseEntity.ok(taskService.getTasksByStatus(status)); // Возврат 200 OK (или 400 через GlobalExceptionHandler)
     }
 
-    @PostMapping
-    public ResponseEntity<Task> createTask(@Valid @RequestBody Task task) {
-        return ResponseEntity.status(201).body(taskService.createTask(task));
+    @PostMapping // Обработка POST запросов
+    public ResponseEntity<Task> createTask(@Valid @RequestBody Task task) { // Метод создания (@Valid запускает валидацию полей)
+        log.info("Получен POST запрос на создание задачи: '{}'", task.getTitle()); // INFO: Ключевое бизнес-событие
+        return ResponseEntity.status(201).body(taskService.createTask(task)); // Возврат 201 Created
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<Task> updateTask(@PathVariable Long id,@Valid @RequestBody Task taskDetails) {
-        // Если id не существует, getTaskById внутри updateTask выбросит исключение -> 404
-        return ResponseEntity.ok(taskService.updateTask(id, taskDetails));
+    @PutMapping("/{id}") // Обработка PUT запросов
+    public ResponseEntity<Task> updateTask(@PathVariable Long id, @Valid @RequestBody Task taskDetails) { // Метод обновления
+        log.info("Получен PUT запрос на обновление задачи с ID: {}", id); // INFO: Ключевое бизнес-событие
+        return ResponseEntity.ok(taskService.updateTask(id, taskDetails)); // Возврат 200 OK
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteTask(@PathVariable Long id) {
-        // Если id не существует, сервис выбросит исключение -> 404
-        taskService.deleteTask(id);
-        return ResponseEntity.noContent().build(); // Если дошли сюда, значит удалили успешно -> 204
+    @DeleteMapping("/{id}") // Обработка DELETE запросов
+    public ResponseEntity<Void> deleteTask(@PathVariable Long id) { // Метод удаления
+        log.info("Получен DELETE запрос на удаление задачи с ID: {}", id); // INFO: Ключевое бизнес-событие
+        taskService.deleteTask(id); // Вызов сервиса
+        return ResponseEntity.noContent().build(); // Возврат 204 No Content
     }
 
-    @GetMapping("/statistics")
-    public ResponseEntity<Map<String, Long>> getTaskStatistics() {
-        return ResponseEntity.ok(taskService.getTaskStatistics());
+    @GetMapping("/statistics") // Обработка GET запросов статистики
+    public ResponseEntity<Map<String, Long>> getTaskStatistics() { // Метод статистики
+        log.debug("Получен GET запрос на /api/tasks/statistics"); // DEBUG: Техническая деталь
+        return ResponseEntity.ok(taskService.getTaskStatistics()); // Возврат 200 OK
     }
 }
