@@ -1,8 +1,7 @@
-package com.example.mvcbegines2withvalidation.policy;
+package com.example.mvcbegines2withvalidation.policy; // Объявление пакета
 
+import com.example.mvcbegines2withvalidation.model.Task; // Импорт модели задачи
 
-import com.example.mvcbegines2withvalidation.model.Task;
-
-public interface TaskValidationPolicy {
-    void validate(Task task);
+public interface TaskValidationPolicy { // Интерфейс политики валидации
+    void validate(Task task); // Метод валидации задачи
 }
