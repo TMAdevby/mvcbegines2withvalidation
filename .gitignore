@@ -1,3 +1,4 @@
+# === СТАНДАРТНЫЕ ПРАВИЛА MAVEN И IDE (ОСТАВЛЯЕМ) ===
 HELP.md
 target/
 .mvn/wrapper/maven-wrapper.jar
@@ -31,4 +32,22 @@ build/
 
 ### VS Code ###
 .vscode/
-/src/main/java/com/example/mvcbegines2withvalidation/
+
+# === ДОБАВЛЕНО: БЕЗОПАСНОСТЬ И ПОРЯДОК (КРИТИЧЕСКИ ВАЖНО!) ===
+
+# 1. Файлы с переменными окружения и секретами (НИКОГДА не пушим в Git)
+.env
+.env.local
+*.env
+
+# 2. Логи приложения (мы же не хотим светить логи в репозитории!)
+logs/
+*.log
+
+# 3. Специфичные конфиги Spring, если решишь вынести секреты туда (лучше использовать .env)
+application-prod.yml
+application-secret.yml
+
+# 4. Системные файлы ОС
+.DS_Store
+Thumbs.db
