@@ -7,6 +7,8 @@ import org.springframework.validation.FieldError; // Импорт FieldError
 import org.springframework.web.bind.MethodArgumentNotValidException; // Импорт исключения валидации
 import org.springframework.web.bind.annotation.ExceptionHandler; // Импорт аннотации обработчика
 import org.springframework.web.bind.annotation.RestControllerAdvice; // Импорт аннотации советника для REST
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
 import java.util.HashMap; // Импорт HashMap
 import java.util.Map; // Импорт Map
 
@@ -50,5 +52,13 @@ public class GlobalExceptionHandler {
         // Не используем конкатенацию, используем параметризацию {}
         log.error("Непредвиденная внутренняя ошибка сервера: {}", ex.getMessage(), ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Произошла внутренняя ошибка сервера"); // Возврат 500, не раскрывая деталей клиенту
+    }
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<String> handleNoResourceFoundException(NoResourceFoundException ex) {
+        // Логируем как DEBUG, потому что это не критичная ошибка, а просто запрос несуществующего файла
+        // И мы НЕ передаем 'ex' последним аргументом, чтобы не засорять лог стек-трейсом на 30 строк
+        log.debug("Запрошен несуществующий статический ресурс: {}", ex.getResourcePath());
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Ресурс не найден");
     }
 }
