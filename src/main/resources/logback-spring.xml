@@ -1,119 +1,77 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Корневой элемент конфигурации Logback. Указывает начало настроек логирования. -->
 <configuration>
 
     <!-- ========================================== -->
-    <!-- 1. КОНСОЛЬНЫЙ APPENDER (Для локальной разработки) -->
+    <!-- 1. КОНСОЛЬНЫЙ APPENDER -->
     <!-- ========================================== -->
-    <!-- name="CONSOLE": Уникальное имя этого аппендера. -->
-    <!-- class="...ConsoleAppender": Класс, который выводит логи в стандартный поток (терминал/консоль). -->
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
-        <!-- encoder: Отвечает за форматирование сообщения перед выводом. -->
         <encoder>
-            <!-- pattern: Шаблон вывода.
-                 %d{...} - дата и время.
-                 [%thread] - имя потока (например, http-nio-8080-exec-1).
-                 %-5level - уровень лога (INFO, ERROR), выровненный по 5 символов.
-                 %logger{36} - имя класса, сокращенное до 36 символов.
-                 %msg%n - само сообщение и перенос строки. -->
-            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n</pattern>
+            <!-- ИЗМЕНЕНИЕ: Добавили [traceId=%X{traceId}] в паттерн -->
+            <!-- %X{traceId} - это специальный синтаксис Logback для вывода значения из MDC -->
+            <!-- Если traceId нет в MDC, будет выведено просто [traceId=] (пустое значение) -->
+            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [traceId=%X{traceId}] %logger{36} - %msg%n</pattern>
         </encoder>
     </appender>
 
     <!-- ========================================== -->
-    <!-- 2. ОСНОВНОЙ ФАЙЛОВЫЙ APPENDER (Асинхронный, для всего) -->
+    <!-- 2. ОСНОВНОЙ ФАЙЛОВЫЙ APPENDER (Асинхронный) -->
     <!-- ========================================== -->
-    <!-- Это "черновик" файла. Сам по себе он не пишет, на него ссылается ASYNC_FILE. -->
     <appender name="FILE_BASE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <!-- file: Путь к активному файлу, в который идет прямая запись. -->
         <file>logs/app.log</file>
 
-        <!-- rollingPolicy: Определяет правила архивации (ротации) файлов. -->
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
-            <!-- fileNamePattern: Шаблон имени архивных файлов.
-                 %d{yyyy-MM-dd} добавит дату. %i добавит индекс (0, 1, 2), если за один день файл превысит maxFileSize. -->
             <fileNamePattern>logs/app-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
-
-            <!-- maxFileSize: Максимальный размер одного файла. При достижении 10МБ создается новый файл с индексом %i. -->
             <maxFileSize>10MB</maxFileSize>
-
-            <!-- maxHistory: Хранить архивные файлы не дольше 30 дней. Старые удаляются автоматически. -->
             <maxHistory>30</maxHistory>
-
-            <!-- totalSizeCap: "Страховочная сетка". Общий размер всех логов не превысит 1ГБ.
-                 Защитит диск от переполнения при резком всплеске ошибок (log storm). -->
             <totalSizeCap>1GB</totalSizeCap>
         </rollingPolicy>
 
         <encoder>
-            <!-- Тот же паттерн, что и в консоли. Можно добавить %X{traceId}, если используется MDC. -->
-            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n</pattern>
+            <!-- ИЗМЕНЕНИЕ: Добавили [traceId=%X{traceId}] в паттерн -->
+            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [traceId=%X{traceId}] %logger{36} - %msg%n</pattern>
         </encoder>
     </appender>
 
-    <!-- ASYNC_FILE: Асинхронная обертка над FILE_BASE. Делает запись быстрой и неблокирующей. -->
+    <!-- Асинхронная обертка для файлового аппендера -->
     <appender name="ASYNC_FILE" class="ch.qos.logback.classic.AsyncAppender">
-        <!-- appender-ref: Ссылка на реальный аппендер, который будет писать в файл. -->
         <appender-ref ref="FILE_BASE" />
-
-        <!-- queueSize: Размер очереди в памяти. 512 сообщений могут ждать записи на диск. -->
         <queueSize>512</queueSize>
-
-        <!-- discardingThreshold: 0 означает, что мы НЕ выбрасываем логи (даже INFO/DEBUG) при переполнении очереди. -->
         <discardingThreshold>0</discardingThreshold>
-
-        <!-- neverBlock: false означает, что если очередь переполнена, поток ПРИТОРМОЗИТ, но не потеряет лог.
-             Это компромисс: мы жертвуем микросекундами скорости ради гарантии сохранения всех логов. -->
         <neverBlock>false</neverBlock>
     </appender>
 
     <!-- ========================================== -->
-    <!-- 3. СИНХРОННЫЙ APPENDER ДЛЯ ОШИБОК (Гарантированная запись) -->
+    <!-- 3. СИНХРОННЫЙ APPENDER ДЛЯ ОШИБОК -->
     <!-- ========================================== -->
-    <!-- name="SYNC_ERROR_FILE": Уникальное имя. -->
-    <!-- class="...RollingFileAppender": Пишем напрямую, БЕЗ асинхронной обертки (синхронно). -->
     <appender name="SYNC_ERROR_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
-        <!-- file: Отдельный файл только для предупреждений и ошибок. -->
         <file>logs/error.log</file>
 
-        <!-- rollingPolicy: Те же правила ротации, но для файла ошибок. -->
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
             <fileNamePattern>logs/error-%d{yyyy-MM-dd}.%i.log</fileNamePattern>
             <maxFileSize>10MB</maxFileSize>
             <maxHistory>30</maxHistory>
-            <totalSizeCap>500MB</totalSizeCap> <!-- Для ошибок лимит можно сделать меньше -->
+            <totalSizeCap>500MB</totalSizeCap>
         </rollingPolicy>
 
-        <!-- filter: КЛЮЧЕВОЙ ЭЛЕМЕНТ ГИБРИДНОГО ПОДХОДА! -->
-        <!-- class="...ThresholdFilter": Фильтр, который пропускает события указанного уровня и ВЫШЕ. -->
         <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
-            <!-- level="WARN": Пропускать только WARN и ERROR. INFO и DEBUG будут отброшены этим аппендером. -->
             <level>WARN</level>
         </filter>
 
         <encoder>
-            <!-- Паттерн для файла ошибок. -->
-            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n</pattern>
+            <!-- ИЗМЕНЕНИЕ: Добавили [traceId=%X{traceId}] в паттерн -->
+            <pattern>%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [traceId=%X{traceId}] %logger{36} - %msg%n</pattern>
         </encoder>
     </appender>
 
     <!-- ========================================== -->
-    <!-- 4. НАСТРОЙКА ЛОГГЕРОВ (Куда направлять потоки логов) -->
+    <!-- 4. НАСТРОЙКА ЛОГГЕРОВ -->
     <!-- ========================================== -->
-
-    <!-- root: Корневой логгер. Применяется ко всему приложению по умолчанию. -->
-    <!-- level="INFO": Минимальный уровень для корневого логгера (DEBUG из нашего пакета переопределит это ниже). -->
     <root level="INFO">
-        <!-- Выводим в консоль (для разработчика). -->
         <appender-ref ref="CONSOLE" />
-        <!-- Выводим ВСЁ асинхронно в app.log (для полной истории). -->
         <appender-ref ref="ASYNC_FILE" />
-        <!-- Выводим WARN и ERROR синхронно в error.log (для гарантированной сохранности). -->
         <appender-ref ref="SYNC_ERROR_FILE" />
     </root>
 
-    <!-- logger: Точечная настройка для конкретного пакета. -->
-    <!-- name: Пакет нашего приложения. -->
-    <!-- level="DEBUG": Для нашего кода мы хотим видеть детальные DEBUG логи. -->
-    <!-- additivity="true" (по умолчанию): Эти DEBUG логи также пойдут в root, а значит, попадут в CONSOLE и ASYNC_FILE,
-         но НЕ попадут в SYNC_ERROR
+    <logger name="com.example.mvcbegines2withvalidation" level="DEBUG" />
+
+</configuration>
